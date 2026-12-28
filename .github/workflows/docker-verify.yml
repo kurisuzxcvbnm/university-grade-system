@@ -1,0 +1,70 @@
+name: Docker Compose 三容器验证
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  docker-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+
+      - name: 环境信息
+        run: |
+          docker --version
+          docker compose version
+          uname -a
+
+      - name: 启动三容器（构建并后台运行）
+        run: docker compose up -d --build
+
+      - name: 等待后端就绪
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:8080/api/health > /dev/null 2>&1; then
+              echo "backend ready after $((i*5))s"
+              break
+            fi
+            sleep 5
+          done
+          curl -fsS http://localhost:8080/api/health
+          echo
+
+      - name: 三容器状态
+        run: docker compose ps -a
+
+      - name: 数据库初始化核对
+        run: |
+          docker compose exec -T mysql mysql -uroot -proot123456 --default-character-set=utf8mb4 -e "
+            USE university_grade_db;
+            SELECT (SELECT COUNT(*) FROM sys_user) AS users,
+                   (SELECT COUNT(*) FROM student) AS students,
+                   (SELECT COUNT(*) FROM teacher) AS teachers,
+                   (SELECT COUNT(*) FROM course) AS courses,
+                   (SELECT COUNT(*) FROM teaching_class) AS teaching_classes,
+                   (SELECT COUNT(*) FROM grade) AS grades,
+                   (SELECT COUNT(*) FROM grade_appeal) AS appeals,
+                   (SELECT ROUND(AVG(total_score),2) FROM grade) AS avg_score;"
+
+      - name: 前端页面与 Nginx 反向代理
+        run: |
+          curl -fsS -o /dev/null -w "GET / (frontend) -> %{http_code}\n" http://localhost/
+          curl -fsS -o /dev/null -w "GET /login (SPA fallback) -> %{http_code}\n" http://localhost/login
+          curl -fsS -w "\nGET /api/health (via nginx) -> %{http_code}\n" http://localhost/api/health
+          echo
+          curl -fsS http://localhost/ | grep -o "<title>[^<]*</title>" || true
+
+      - name: 三角色登录与业务闭环接口验证（经 Nginx 代理）
+        run: python3 scripts/api_e2e_check.py http://localhost/api
+
+      - name: 容器日志摘要
+        if: always()
+        run: docker compose logs --tail=30
+
+      - name: 清理容器与数据卷
+        if: always()
+        run: docker compose down -v
