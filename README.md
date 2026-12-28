@@ -2,6 +2,10 @@
 
 基于 **Spring Boot 4 + Vue 3 + MyBatis + MySQL 8 + Docker** 的前后端分离高校成绩管理平台，适配教务管理员、任课教师、在校学生三类角色，覆盖院系/专业/班级/课程/开课/选课/成绩录入/审核复核/统计分析/成绩单打印全流程。
 
+[![Docker Compose 三容器验证](https://github.com/kurisuzxcvbnm/university-grade-system/actions/workflows/docker-verify.yml/badge.svg)](https://github.com/kurisuzxcvbnm/university-grade-system/actions/workflows/docker-verify.yml)
+
+> Docker Compose 三容器（MySQL + 后端 + 前端）已通过 GitHub Actions 实机启动验证，完整记录见 [docs/docker-verification.md](docs/docker-verification.md)。
+
 ## 一、技术栈
 
 | 层次 | 技术 | 版本 |
@@ -21,6 +25,14 @@ university-grade-system/
 ├── sql/
 │   ├── 01_schema.sql           # 13 张业务表建表脚本
 │   └── 02_test_data.sql        # 全量业务测试数据（统一密码 123456）
+├── scripts/
+│   └── api_e2e_check.py        # 端到端接口检查脚本（本地 / Docker 均可运行）
+├── docs/
+│   ├── docker-verification.md  # 三容器实机验证记录
+│   ├── AI_USAGE.md             # AI 使用说明
+│   └── AI_CONVERSATION.md      # 与 AI 的对话记录
+├── .github/workflows/
+│   └── docker-verify.yml       # CI：docker compose up -d --build 三容器验证
 ├── backend/                    # Spring Boot 4 后端
 │   ├── Dockerfile
 │   └── src/main/java/com/example/gradesystem/
@@ -50,6 +62,8 @@ docker compose up -d --build
 - MySQL：`localhost:3306`，数据库 `university_grade_db`，账号 `root` / `root123456`
 
 首次启动 MySQL 容器会自动执行 `sql/01_schema.sql` 与 `sql/02_test_data.sql` 完成建库与数据初始化。若需重置数据：`docker compose down -v && docker compose up -d --build`。
+
+推送 `main` 分支会触发 `.github/workflows/docker-verify.yml`，在 Ubuntu 运行器上真实执行 `docker compose up -d --build`，校验三容器状态、数据库初始化数据量、前端页面与 Nginx 反代、三角色登录及业务闭环，验证记录见 [docs/docker-verification.md](docs/docker-verification.md)。
 
 ## 四、本地开发运行
 
