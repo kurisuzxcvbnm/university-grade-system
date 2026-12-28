@@ -48,7 +48,13 @@ jobs:
                    (SELECT COUNT(*) FROM teaching_class) AS teaching_classes,
                    (SELECT COUNT(*) FROM grade) AS grades,
                    (SELECT COUNT(*) FROM grade_appeal) AS appeals,
-                   (SELECT ROUND(AVG(total_score),2) FROM grade) AS avg_score;"
+                   (SELECT ROUND(AVG(total_score),2) FROM grade) AS avg_score;
+            SELECT username, r.status, HEX(r.status) AS status_hex, CHAR_LENGTH(r.status) AS status_len,
+                   r.real_name, HEX(r.real_name) AS name_hex, c.name AS class_name
+            FROM sys_user r
+            LEFT JOIN student s ON s.user_id = r.id
+            LEFT JOIN class_info c ON c.id = s.class_id
+            WHERE r.username IN ('admin','T2026001','2023010101');"
 
       - name: 前端页面与 Nginx 反向代理
         run: |
@@ -57,6 +63,10 @@ jobs:
           curl -fsS -w "\nGET /api/health (via nginx) -> %{http_code}\n" http://localhost/api/health
           echo
           curl -fsS http://localhost/ | grep -o "<title>[^<]*</title>" || true
+          echo "--- admin login raw response ---"
+          curl -sS -X POST http://localhost/api/auth/login -H "Content-Type: application/json" \
+            -d '{"username":"admin","password":"123456"}' | head -c 500
+          echo
 
       - name: 三角色登录与业务闭环接口验证（经 Nginx 代理）
         run: python3 scripts/api_e2e_check.py http://localhost/api
