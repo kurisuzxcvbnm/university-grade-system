@@ -131,3 +131,8 @@ cd frontend && npm install && npm run dev
 - 三类角色菜单与数据权限隔离，登录页支持演示账号一键填充
 - ECharts 可视化：分数段分布、学期均分趋势、班级对比、课程不及格率、审核状态饼图
 - 成绩录入实时预估总评，成绩单支持浏览器打印
+
+## 十、AI 使用说明与对话记录
+
+- [docs/AI_USAGE.md](docs/AI_USAGE.md)：使用的 AI 工具与模型（WorkBuddy / DeepSeek-V4.1-Flash）、参与完成的功能及验证方式
+- [docs/AI_CONVERSATION.md](docs/AI_CONVERSATION.md)：本次课程设计中与 AI 的完整对话记录（Markdown 格式）
